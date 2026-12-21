@@ -1,7 +1,11 @@
+import { useLocalDayKey } from '../hooks/useLocalDayKey';
 import { isSidebarRowHidden } from '../lib/sidebar-views';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
 import {
     Calendar,
+    CalendarDays,
+    Sun,
+    Sunrise,
     GanttChartSquare,
     Kanban,
     Tag,
@@ -23,7 +27,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { isSandboxMode, shallow, useTaskStore, resolveFeatureFlags, safeFormatDate, tFallback, formatTaskMovedMessage, isSyncFileLockUnavailableError, moveTaskWithUndo } from '@mindwtr/core';
+import { deriveDateLists, isTaskVisibleInArea, isSandboxMode, shallow, useTaskStore, resolveFeatureFlags, safeFormatDate, tFallback, formatTaskMovedMessage, isSyncFileLockUnavailableError, moveTaskWithUndo } from '@mindwtr/core';
 import type { StoreActionResult, TaskStatus, TaskStatusMoveSnapshot } from '@mindwtr/core';
 import { settleUndo, showUndoToast } from '../lib/undo-registry';
 import { undoTaskCompletion } from '../lib/undo-task-completion';
@@ -372,6 +376,7 @@ export function Layout({
     const dismissLabel = t('common.dismiss');
     const dismissText = dismissLabel && dismissLabel !== 'common.dismiss' ? dismissLabel : 'Dismiss';
     const projectMap = useMemo(() => new Map(projects.map((project) => [project.id, project])), [projects]);
+    const areaById = useMemo(() => new Map(areas.map((area) => [area.id, area])), [areas]);
     const resolvedAreaFilter = useMemo(
         () => resolveAreaFilterSelection(settings?.filters, areas),
         [settings?.filters, areas],
@@ -386,6 +391,12 @@ export function Layout({
         }
         return count;
     }, [tasks, projectMap]);
+    const localDayKey = useLocalDayKey();
+    const dateLists = useMemo(() => deriveDateLists(tasks.filter((task) => isTaskVisibleInArea(task, {
+        projectById: projectMap,
+        areaById,
+        resolvedAreaFilter,
+    })), new Date()), [areaById, localDayKey, projectMap, resolvedAreaFilter, tasks]);
     const wideViews = new Set([
         'inbox',
         'next',
@@ -402,6 +413,9 @@ export function Layout({
         'contexts',
         'search',
         'agenda',
+        'today',
+        'tomorrow',
+        'nextSevenDays',
         'obsidian',
     ]);
     const isWideView = wideViews.has(contentView);
@@ -420,6 +434,9 @@ export function Layout({
             label: tFallback(t, 'nav.sectionFocus', 'Focus'),
             items: [
                 { id: 'agenda', labelKey: 'nav.agenda', icon: Target, tone: 'primary' },
+                { id: 'today', labelKey: 'focus.schedule', fallbackLabel: 'Today', icon: Sun, count: dateLists.today.length, tone: 'primary' },
+                { id: 'tomorrow', labelKey: 'quickDate.tomorrow', fallbackLabel: 'Tomorrow', icon: Sunrise, count: dateLists.tomorrow.length, tone: 'primary' },
+                { id: 'nextSevenDays', labelKey: 'dateLists.nextSevenDays', fallbackLabel: 'Next 7 Days', icon: CalendarDays, count: dateLists.nextSevenDays.length, tone: 'primary' },
                 { id: 'inbox', labelKey: 'nav.inbox', icon: TASK_STATUS_ICONS.inbox, count: inboxCount, tone: 'primary' },
                 { id: 'review', labelKey: 'nav.review', icon: CheckCircle2 },
             ],
@@ -470,7 +487,7 @@ export function Layout({
             ...section,
             items: section.items.filter((item) => !isSidebarRowHidden(item.id, hiddenSidebarViews, shownOptInSidebarViews)),
         }))
-        .filter((section) => section.items.length > 0), [hiddenSidebarViews, inboxCount, isObsidianEnabled, isTimelineEnabled, shownOptInSidebarViews, t]);
+        .filter((section) => section.items.length > 0), [dateLists, hiddenSidebarViews, inboxCount, isObsidianEnabled, isTimelineEnabled, shownOptInSidebarViews, t]);
 
     const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => loadCollapsedSections());
 

@@ -321,15 +321,15 @@ function AgendaTaskRow({ dragAriaLabel, ...props }: StoreTaskItemProps & { dragA
     return dragAriaLabel ? <DraggableStoreTaskRow dragAriaLabel={dragAriaLabel} {...props} /> : <StoreTaskItem {...props} />;
 }
 
-function AgendaTaskList({
+export function AgendaTaskList({
     tasks,
     buildFocusToggle,
     getAppearsAtLabel,
     getProjectDeadlineLabel,
     showListDetails,
     highlightTaskId,
-    selectionMode,
-    multiSelectedIds,
+    selectionMode = false,
+    multiSelectedIds = new Set<string>(),
     onToggleSelect,
     recentlyCompleted,
     dragAriaLabel,
@@ -337,7 +337,7 @@ function AgendaTaskList({
     tasks: Task[];
     dragAriaLabel?: string;
     recentlyCompleted: ReadonlyMap<string, Task>;
-    buildFocusToggle: (task: Task) => {
+    buildFocusToggle?: (task: Task) => {
         isFocused: boolean;
         canToggle: boolean;
         onToggle: () => void;
@@ -349,9 +349,9 @@ function AgendaTaskList({
     getProjectDeadlineLabel?: (taskId: string) => string | undefined;
     showListDetails: boolean;
     highlightTaskId: string | null;
-    selectionMode: boolean;
-    multiSelectedIds: ReadonlySet<string>;
-    onToggleSelect: (id: string, options?: RangeSelectionOptions) => void;
+    selectionMode?: boolean;
+    multiSelectedIds?: ReadonlySet<string>;
+    onToggleSelect?: (id: string, options?: RangeSelectionOptions) => void;
 }) {
     const [containerElement, setContainerElement] = useState<HTMLDivElement | null>(null);
     const [scrollMargin, setScrollMargin] = useState(0);
